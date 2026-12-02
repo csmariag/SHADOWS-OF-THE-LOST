@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SHADOWS OF THE LOST — RPG 2D</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-screen="title">
+  <div id="game-root">
+    <!-- CANVAS PRINCIPAL DO MUNDO -->
+    <canvas id="game-canvas" width="960" height="540" aria-label="Mundo de Shadows of the Lost"></canvas>
+
+    <!-- TRANSIÇÃO DE REGIÃO -->
+    <div id="region-banner" class="region-banner" aria-live="polite" hidden>
+      <span class="region-banner-sub">ENTRANDO EM</span>
+      <h2 id="region-banner-title" class="region-banner-title">Floresta Esquecida</h2>
+    </div>
+
+    <!-- HUD DURANTE A PARTIDA -->
+    <header id="hud" class="hud" hidden>
+      <div class="hud-left">
+        <div class="hud-portrait" title="Aventureiro">
+          <span class="lvl-badge">NV <strong id="hud-level">1</strong></span>
+        </div>
+        <div class="hud-bars">
+          <div class="bar-row">
+            <span class="bar-label">VIDA</span>
+            <div class="bar-track hp-track">
+              <div id="hud-hp-fill" class="bar-fill hp-fill"></div>
+            </div>
+            <span id="hud-hp-text" class="bar-value">100/100</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">ENERGIA</span>
+            <div class="bar-track en-track">
+              <div id="hud-en-fill" class="bar-fill en-fill"></div>
+            </div>
+            <span id="hud-en-text" class="bar-value">100/100</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">EXP</span>
+            <div class="bar-track xp-track">
+              <div id="hud-xp-fill" class="bar-fill xp-fill"></div>
+            </div>
+            <span id="hud-xp-text" class="bar-value">0/100</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="region-pill">
+          <span class="region-dot"></span>
+          <span id="hud-region">Floresta Esquecida</span>
+        </div>
+        <div id="hud-quest-tracker" class="quest-tracker">
+          <span class="quest-tracker-label">Missão:</span>
+          <span id="hud-quest-text">Explore a floresta</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="coin-pill" title="Moedas de Ouro">
+          <span class="coin-icon">●</span>
+          <strong id="hud-coins">0</strong>
+        </div>
+        <button id="btn-inventory" class="hud-btn" type="button" title="Inventário (I)">Mochila [I]</button>
+        <button id="btn-quests" class="hud-btn" type="button" title="Diário de Missões (J)">Missões [J]</button>
+        <button id="btn-pause" class="hud-btn" type="button" title="Pausa (ESC)">Pausa</button>
+      </div>
+    </header>
+
+    <!-- DICA DE INTERAÇÃO CONTEXTUAL -->
+    <div id="interact-prompt" class="interact-prompt" hidden>
+      <kbd>E</kbd> <span id="interact-text">Interagir</span>
+    </div>
+
+    <!-- TELA INICIAL -->
+    <section id="title-screen" class="screen-overlay">
+      <div class="medieval-panel title-panel">
+        <div class="crest">✦ ⚔ ✦</div>
+        <h1 class="game-logo">SHADOWS OF THE LOST</h1>
+        <p class="game-tagline">Desvende os segredos do reino perdido e enfrente as sombras antigas.</p>
+
+        <div class="menu-buttons">
+          <button id="btn-new-game" class="btn btn-gold" type="button">Novo Jogo</button>
+          <button id="btn-continue" class="btn btn-stone" type="button" disabled>Continuar</button>
+          <button id="btn-title-settings" class="btn btn-stone" type="button">Configurações</button>
+          <button id="btn-reset-save" class="btn btn-danger-outline" type="button">Reiniciar Progresso</button>
+        </div>
+
+        <div class="controls-hint">
+          <span><kbd>WASD</kbd> / <kbd>Setas</kbd> Mover</span>
+          <span><kbd>Espaço</kbd> Atacar</span>
+          <span><kbd>E</kbd> Interagir</span>
+          <span><kbd>I</kbd> Inventário</span>
+          <span><kbd>J</kbd> Missões</span>
+          <span><kbd>ESC</kbd> Pausa</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAIXA DE DIÁLOGO -->
+    <section id="dialogue-box" class="dialogue-box" hidden>
+      <div class="dialogue-header">
+        <strong id="dialogue-speaker">Ancião Rowan</strong>
+        <span id="dialogue-role" class="dialogue-role">Guardião da Floresta</span>
+      </div>
+      <p id="dialogue-text" class="dialogue-text"></p>
+      <div class="dialogue-footer">
+        <span class="dialogue-hint">Pressione <kbd>E</kbd> ou clique para continuar</span>
+        <button id="btn-dialogue-next" class="btn btn-gold btn-sm" type="button">Avançar</button>
+      </div>
+    </section>
+
+    <!-- MODAL DE INVENTÁRIO E EQUIPAMENTOS -->
+    <section id="inventory-modal" class="modal-overlay" hidden>
+      <div class="medieval-panel modal-lg">
+        <div class="modal-header">
+          <h2>Inventário &amp; Equipamentos</h2>
+          <button class="btn-close" data-close="inventory-modal" type="button">✕</button>
+        </div>
+        <div class="inventory-layout">
+          <div class="equip-column">
+            <h3>Equipado</h3>
+            <div class="equip-slot">
+              <span class="slot-label">Arma</span>
+              <strong id="equip-weapon">Espada Enferrujada</strong>
+            </div>
+            <div class="equip-slot">
+              <span class="slot-label">Armadura</span>
+              <strong id="equip-armor">Túnica de Viajante</strong>
+            </div>
+            <div class="stats-box">
+              <div><span>Ataque:</span> <strong id="stat-atk">12</strong></div>
+              <div><span>Defesa:</span> <strong id="stat-def">4</strong></div>
+              <div><span>Nível:</span> <strong id="stat-lvl">1</strong></div>
+            </div>
+          </div>
+          <div class="bag-column">
+            <h3>Mochila</h3>
+            <div id="inventory-grid" class="inventory-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODAL DE MISSÕES -->
+    <section id="quests-modal" class="modal-overlay" hidden>
+      <div class="medieval-panel modal-md">
+        <div class="modal-header">
+          <h2>Diário de Missões</h2>
+          <button class="btn-close" data-close="quests-modal" type="button">✕</button>
+        </div>
+        <div id="quests-list" class="quests-list"></div>
+      </div>
+    </section>
+
+    <!-- MODAL DA LOJA (VILA DE ELDORIA) -->
+    <section id="shop-modal" class="modal-overlay" hidden>
+      <div class="medieval-panel modal-lg">
+        <div class="modal-header">
+          <h2>Mercado de Eldoria — Lyra</h2>
+          <button class="btn-close" data-close="shop-modal" type="button">✕</button>
+        </div>
+        <p class="shop-coins">Suas Moedas: <strong id="shop-coins-val">0</strong></p>
+        <div class="shop-columns">
+          <div>
+            <h3>Comprar</h3>
+            <div id="shop-buy-list" class="shop-list"></div>
+          </div>
+          <div>
+            <h3>Vender Recursos</h3>
+            <div id="shop-sell-list" class="shop-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODAL DE PAUSA -->
+    <section id="pause-modal" class="modal-overlay" hidden>
+      <div class="medieval-panel modal-sm">
+        <div class="modal-header">
+          <h2>Jogo Pausado</h2>
+        </div>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="btn btn-gold" type="button">Continuar</button>
+          <button id="btn-save-game" class="btn btn-stone" type="button">Salvar Jogo</button>
+          <button id="btn-pause-settings" class="btn btn-stone" type="button">Configurações</button>
+          <button id="btn-back-title" class="btn btn-danger-outline" type="button">Menu Principal</button>
+        </div>
+        <p id="save-feedback" class="save-feedback" hidden>Progresso salvo com sucesso!</p>
+      </div>
+    </section>
+
+    <!-- MODAL DE CONFIGURAÇÕES -->
+    <section id="settings-modal" class="modal-overlay" hidden>
+      <div class="medieval-panel modal-sm">
+        <div class="modal-header">
+          <h2>Configurações</h2>
+          <button class="btn-close" data-close="settings-modal" type="button">✕</button>
+        </div>
+        <div class="setting-row">
+          <span>Efeitos Sonoros</span>
+          <button id="btn-toggle-audio" class="btn btn-stone btn-sm" type="button">Ativado</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODAL DE GAME OVER / MORTE -->
+    <section id="gameover-modal" class="modal-overlay" hidden>
+      <div class="medieval-panel modal-sm">
+        <h2 class="gameover-title">Você Caiu em Batalha</h2>
+        <p class="gameover-desc">As sombras quase consumiram sua força, mas uma luz antiga o traz de volta.</p>
+        <div class="menu-buttons">
+          <button id="btn-respawn" class="btn btn-gold" type="button">Renascer na Vila</button>
+          <button id="btn-gameover-title" class="btn btn-stone" type="button">Menu Principal</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTROLES MÓVEIS -->
+    <div id="mobile-controls" class="mobile-controls">
+      <div class="dpad">
+        <button class="dpad-btn up" data-dir="up" type="button">▲</button>
+        <button class="dpad-btn left" data-dir="left" type="button">◀</button>
+        <button class="dpad-btn right" data-dir="right" type="button">▶</button>
+        <button class="dpad-btn down" data-dir="down" type="button">▼</button>
+      </div>
+      <div class="mobile-actions">
+        <button id="mob-interact" class="mob-act-btn" type="button">E</button>
+        <button id="mob-attack" class="mob-act-btn atk" type="button">⚔</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
